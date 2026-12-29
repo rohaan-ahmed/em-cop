@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Detection test results · Littoral Watch</title><link rel="stylesheet" href="/technical.css"><link rel="stylesheet" href="/evaluation.css"></head>
+<body>
+<header class="doc-top"><a href="/">◎ LITTORAL WATCH</a><nav><a href="/">Dashboard</a><a href="/pipeline.html">Technical brief</a><a href="#reproduce">Downloads & reproduction</a></nav></header>
+<main class="document results-page">
+  <div class="doc-kicker">PROTOTYPE TEST RESULTS</div>
+  <h1>Detection test results</h1>
+  <p class="lead">How often do the detectors catch a problem, miss one, or raise a false alarm? These saved results compare threshold rules, machine learning, and the two used together.</p>
+  <div class="result-facts" aria-label="Combined RF and IR results"><div><b>@@CAUGHT@@ / @@ABNORMAL@@</b><span>abnormal readings caught</span></div><div><b>@@MISSED@@</b><span>abnormal readings missed</span></div><div><b>@@FALSE_ALARMS@@</b><span>false alarms on @@NORMAL@@ normal readings</span></div></div>
+  <p class="reading-note">@@SAMPLE_COUNT@@ RF/IR readings · @@SCENARIO_COUNT@@ scenarios · @@RUN_COUNT@@ repeat runs per scenario. Counts are readings, not incidents; one incident can produce many readings. This page updates when the tests are rerun.</p>
+  <nav class="doc-nav" aria-label="Results sections"><a href="#results">Detection results</a><a href="#cases">Misses & false alarms</a><a href="#navigation">Aircraft GNSS</a><a href="#association">Correlation</a><a href="#method">Test method</a></nav>
+
+  <section id="results">
+    <h2>Rules catch clear breaches. ML adds sensitivity.</h2>
+    <p>All three methods receive the same readings. A false alarm means a reading labeled normal by the test was flagged as abnormal.</p>
+    <div class="table-wrap"><table><caption>RF/IR detection · @@ABNORMAL@@ abnormal and @@NORMAL@@ normal readings</caption><thead><tr><th>Method</th><th>Abnormal readings caught</th><th>Abnormal readings missed</th><th>False alarms</th></tr></thead><tbody>@@SUMMARY_ROWS@@</tbody></table></div>
+    <div class="decision-note"><b>The tradeoff</b><p>Adding ML catches <strong>@@EXTRA_CAUGHT@@ more abnormal readings</strong> and adds <strong>@@EXTRA_FALSE@@ false alarms</strong> compared with rules alone. The combined method flags a reading if either method triggers.</p><p>Rules remain the baseline. Improving the model should mean fewer misses at an acceptable false-alarm rate, checked on new test data.</p></div>
+  </section>
+
+  <section id="cases">
+    <h2>Where the detector still fails</h2>
+    <div class="failure-cards">@@FAILURE_CARDS@@</div>
+    <p>The next model revision should address these cases, then be evaluated on a fresh test set. A lower anomaly score alone would not show an improvement.</p>
+    <details><summary>See the result for every RF/IR scenario</summary><p>Each scenario is repeated with different generated sensor noise. “Caught / missed / false alarms” refers to individual readings.</p><div class="table-wrap"><table><thead><tr><th>Scenario</th><th>Rules</th><th>ML</th><th>Rules + ML</th></tr></thead><tbody>@@CASE_ROWS@@</tbody></table></div></details>
+  </section>
+
+  <section id="navigation">
+    <h2>Aircraft GNSS: obvious loss and weaker degradation</h2>
+    <p>The combined detector caught <b>@@NAV_CAUGHT@@ of @@NAV_ABNORMAL@@ abnormal navigation readings</b>, missed @@NAV_MISSED@@, and raised @@NAV_FALSE@@ false alarms among @@NAV_NORMAL@@ normal readings.</p>
+    <p>Rules caught loss of the position fix. ML also caught reduced signal quality while a fix was still available. These are @@NAV_SAMPLES@@ readings from five controlled cases; this result does not establish reliability with real receivers.</p>
+    <details><summary>Compare GNSS methods and test cases</summary><div class="table-wrap"><table><thead><tr><th>Method</th><th>Caught</th><th>Missed</th><th>False alarms</th></tr></thead><tbody>@@NAV_SUMMARY_ROWS@@</tbody></table></div><div class="table-wrap"><table><thead><tr><th>Case</th><th>Abnormal / total readings</th><th>Combined result</th><th>Position fix restored by end</th></tr></thead><tbody>@@NAV_CASE_ROWS@@</tbody></table></div><p>Navigation results are scored separately from RF/IR results. <a href="/navigation-evaluation.json" download>Download navigation readings and scores</a> · <a href="/reference/tests/test_navigation.py.txt">Receiver and recovery tests</a>.</p></details>
+  </section>
+
+  <section id="association">
+    <h2>Correlation: @@ASSOCIATION_PASSED@@ of @@ASSOCIATION_TOTAL@@ checks pass</h2>
+    <p>These checks confirm that RF and IR readings are grouped only when their observed times and locations meet the association rules. They cover distance and time limits, reversed signal order, overlapping durations and a source outside IR coverage.</p>
+    <p>They check the implementation of the 8 km / 12s rule. RF positions are noisy two-receiver cross-fixes, so distance cases sit well inside or outside the 8 km limit. The time boundary is exact. They do not prove that two signals have the same cause. Invalid GNSS fixes and excessive position uncertainty also prevent precise RF/IR association.</p>
+    <details><summary>Inspect each correlation check</summary><p>The entered signal-start offset can differ from the time between recorded readings. Sampling is once per second, and long signals can overlap.</p><div class="table-wrap"><table><thead><tr><th>Case</th><th>IR start / location offset</th><th>RF / IR duration</th><th>Grouped together</th><th>Observed separation</th><th>Check</th></tr></thead><tbody>@@ASSOCIATION_ROWS@@</tbody></table></div></details>
+  </section>
+
+  <section id="method">
+    <h2>How the test works</h2>
+    <ol class="test-steps"><li><b>Learn normal readings.</b> Each Isolation Forest trains on 512 generated normal samples. Training seeds are 42 for RF/IR and 43 for GNSS.</li><li><b>Run different examples.</b> Fixed scenarios use different noise seeds: 101, 202, 303 and 404. Model settings and thresholds stay unchanged.</li><li><b>Compare predictions with the scenario labels.</b> The detector runs before the test attaches “normal” or “abnormal” labels. Injection IDs and simulator truth are not detector inputs.</li></ol>
+    <p>Labels reflect the scenario assumptions: modest warming is treated as normal; a small RF disturbance is treated as abnormal. Changing those assumptions changes the scores. Repeated readings from one event are related, so they are not independent field trials.</p>
+    <details><summary>Metric definitions and full measurements</summary><dl class="metric-definitions"><dt>Precision</dt><dd>Of the readings flagged, the share that were actually labeled abnormal.</dd><dt>Recall</dt><dd>Of all readings labeled abnormal, the share caught.</dd><dt>F1</dt><dd>A combined measure of precision and recall. The counts above make the tradeoff easier to inspect.</dd><dt>Event detected</dt><dd>A scenario run with at least one correctly detected abnormal reading. This differs from catching every reading.</dd></dl><div class="table-wrap"><table><thead><tr><th>Method</th><th>Precision</th><th>Recall</th><th>F1</th><th>Scenario runs detected</th><th>Detection delay, median / p95</th></tr></thead><tbody>@@METRIC_ROWS@@</tbody></table></div><p>Delay is measured in simulation seconds from the first observable abnormal reading. It is not API or processing latency. Missed scenario runs are counted separately. “—” means a metric cannot be calculated.</p></details>
+    <div class="decision-note next-validation"><b>Before operational use</b><p>Validate with representative sensor recordings, agree on a tolerable false-alarm rate, and measure delay under sustained load. Independent model and security reviews remain necessary. Cloud deployment would also require durable storage and recovery tests.</p></div>
+  </section>
+
+  <section id="reproduce">
+    <h2>Downloads and reproduction</h2>
+    <p><a href="/evaluation-report.json" download>Full results JSON</a> · <a href="/evaluation-samples.jsonl" download>Scored RF/IR readings</a> · <a href="/navigation-evaluation.json" download>Scored navigation readings</a></p>
+    <details><summary>Commands, versions and source checksums</summary><p>Install <code>requirements.lock.txt</code> first, then run:</p><pre>python -m scripts.evaluate
+python -m scripts.build_docs
+python -m pytest -q</pre><p>Python @@PYTHON@@ · scikit-learn @@SKLEARN@@ · NumPy @@NUMPY@@. Small numerical differences may occur between platforms.</p><p>RF/IR model: @@MODEL@@. Threshold set: @@THRESHOLD_VERSION@@; anomaly score cutoff @@ML_THRESHOLD@@. GNSS uses its own model with the same cutoff.</p><div class="hash-block"><span>RF/IR scored dataset · SHA-256</span><code>@@DATASET_HASH@@</code></div><div class="table-wrap"><table><thead><tr><th>Source snapshot</th><th>SHA-256</th></tr></thead><tbody>@@SOURCE_ROWS@@</tbody></table></div></details>
+  </section>
+  <footer class="doc-footer">LITTORAL WATCH / Detection tests <a href="/pipeline.html">Read the technical brief →</a></footer>
+</main></body></html>

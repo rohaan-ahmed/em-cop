@@ -1,0 +1,797 @@
+{
+  "scenario": "Veyra / three-stage demo",
+  "seed": 42,
+  "simulated_seconds": 75,
+  "cleaning": {
+    "received": 464,
+    "cleaned": 464,
+    "rejected": 0,
+    "duplicates": 0
+  },
+  "model": {
+    "version": "nominal-iforest-v1 / seed 42 / 512 samples",
+    "algorithm": "IsolationForest",
+    "threshold": -0.08,
+    "features": {
+      "RF": [
+        "power_dbm",
+        "frequency_mhz",
+        "snr_db"
+      ],
+      "IR": [
+        "temperature_k"
+      ]
+    },
+    "training": "512 seeded nominal synthetic samples per modality; fixed at startup"
+  },
+  "incidents": [
+    {
+      "id": "INC-001",
+      "x": 55.0,
+      "y": 42.0,
+      "first_seen_s": 3,
+      "last_seen_s": 20,
+      "status": "resolved",
+      "category": "signature",
+      "fusion_eligible": true,
+      "sensor_ids": [
+        "RF-03",
+        "IR-02",
+        "RF-01"
+      ],
+      "rule_codes": [
+        "IR_HEAT",
+        "ML_OUTLIER",
+        "PLAN_CONFLICT",
+        "RF_FREQUENCY",
+        "RF_LOW_SNR",
+        "RF_POWER"
+      ],
+      "observation_count": 53,
+      "location": {
+        "basis": "ir"
+      },
+      "rf_fix": {
+        "x": 55.311,
+        "y": 42.224,
+        "cuts": 35,
+        "uncertainty_km": 0.33,
+        "ellipse": {
+          "major_km": 0.33,
+          "minor_km": 0.24,
+          "orientation_deg": 26.3
+        },
+        "receivers": [
+          "RF-01",
+          "RF-03"
+        ]
+      },
+      "severity": "high",
+      "title": "Correlated RF / IR signature",
+      "deconfliction": {
+        "net_id": "NET-B",
+        "net_name": "Coastal surveillance datalink",
+        "assigned_mhz": 1335,
+        "observed_mhz": 1334.95,
+        "detail": "Unknown signal on the friendly NET-B channel, 14.6 km outside NET-B's area.",
+        "raised_at_s": 3,
+        "plan_version": 3,
+        "recommendation": {
+          "action": "retune",
+          "net_id": "NET-B",
+          "from_mhz": 1335,
+          "to_mhz": 1215,
+          "summary": "Move NET-B from 1335 to 1215 MHz",
+          "basis": "1215 MHz is a plan spare, clear of other nets, with nothing heard within \u00b13 MHz in the last 60 s."
+        },
+        "status": "pending"
+      },
+      "imagery": {
+        "archive": {
+          "captured_s": -263308.0,
+          "captured_utc": "2025-12-29 10:51Z",
+          "age_days": 3.0,
+          "source": "Commercial EO archive (simulated)",
+          "gsd_m": 0.5,
+          "cloud_cover_pct": 10,
+          "center": {
+            "x": 55.0,
+            "y": 42.0
+          }
+        },
+        "available_at_s": 8.0,
+        "tasking": null
+      },
+      "confidence": {
+        "score": 0.99,
+        "basis": [
+          "RF and IR agree in time and place",
+          "RF fix \u00b10.33 km",
+          "Off-plan or friendly-channel frequency",
+          "Rules and ML agree",
+          "53 observations"
+        ],
+        "method": "confidence-logit-v1"
+      },
+      "correlation": {
+        "evidence_ids": [
+          "R2-000016",
+          "R2-000018"
+        ],
+        "delta_s": 0,
+        "distance_km": 0.54,
+        "geometry": "position",
+        "window_s": 12,
+        "radius_km": 8
+      },
+      "sample_evidence": [
+        {
+          "id": "R2-000118",
+          "seq": 118,
+          "run_id": 2,
+          "sensor_id": "RF-03",
+          "sensor_type": "RF",
+          "sim_time_s": 20,
+          "timestamp": "2026-01-01T12:00:20+00:00",
+          "x": 56.008,
+          "y": 41.861,
+          "kind": "measurement",
+          "values": {
+            "power_dbm": -30.51,
+            "frequency_mhz": 1334.63,
+            "snr_db": 5.74
+          },
+          "injection_ids": [
+            "INJ-001"
+          ],
+          "sensor_position": {
+            "x": 45.393125,
+            "y": 27.572501
+          },
+          "provenance": "synthetic-ingestion/v1",
+          "seed": 42,
+          "bearing_deg": 143.39,
+          "bearing_sigma_deg": 2.5,
+          "location_basis": "receiver position; emitter direction only",
+          "delivery_seq": 118,
+          "received_at_sim_time_s": 20.0,
+          "raw_values": {
+            "power_dbm": -30.51,
+            "frequency_mhz": 1334.63,
+            "snr_db": 5.74
+          },
+          "cleaning": [],
+          "reasons": [
+            {
+              "code": "RF_POWER",
+              "field": "power_dbm",
+              "observed": -30.51,
+              "operator": ">",
+              "threshold": -48,
+              "description": "Received RF power exceeds the nominal operating envelope."
+            },
+            {
+              "code": "RF_FREQUENCY",
+              "field": "frequency_mhz",
+              "observed": 1334.63,
+              "operator": "outside",
+              "threshold": [
+                1130,
+                1270
+              ],
+              "description": "Observed frequency is outside the nominal reference envelope."
+            },
+            {
+              "code": "RF_LOW_SNR",
+              "field": "snr_db",
+              "observed": 5.74,
+              "operator": "<",
+              "threshold": 9,
+              "description": "Low signal-to-noise ratio is consistent with degraded RF reception; cause is not established."
+            },
+            {
+              "code": "ML_OUTLIER",
+              "field": "decision_score",
+              "observed": -0.1444,
+              "operator": "<",
+              "threshold": -0.08,
+              "description": "Isolation Forest flags an unusual measurement versus fixed synthetic nominal training data; this is not a probability or cause attribution."
+            },
+            {
+              "code": "PLAN_CONFLICT",
+              "field": "frequency_mhz",
+              "observed": 1334.63,
+              "operator": "on",
+              "threshold": "NET-B 1335",
+              "description": "Unknown signal on the friendly NET-B channel, 16.0 km outside NET-B's area."
+            }
+          ],
+          "ml_score": -0.1444,
+          "model_version": "nominal-iforest-v1 / seed 42 / 512 samples",
+          "late": false,
+          "fusion_eligible": true,
+          "location": {
+            "observer": {
+              "x": 45.393125,
+              "y": 27.572501
+            },
+            "bearing_deg": 143.39,
+            "bearing_sigma_deg": 2.5,
+            "range_km": 25,
+            "basis": "cross-fix",
+            "uncertainty_km": 1.96,
+            "ellipse": {
+              "major_km": 1.96,
+              "minor_km": 1.43,
+              "orientation_deg": 26.3
+            },
+            "crossing_deg": 73.1,
+            "power_residual_db": 0.0,
+            "partner": {
+              "sensor_id": "RF-01",
+              "reading_id": "R2-000116",
+              "bearing_deg": 70.24,
+              "observer": {
+                "x": 25.0,
+                "y": 53.0
+              }
+            }
+          },
+          "plan": {
+            "net_id": "NET-B",
+            "net_name": "Coastal surveillance datalink",
+            "assigned_mhz": 1335,
+            "plan_version": 3,
+            "status": "conflict",
+            "outside_km": 16.0,
+            "detail": "Unknown signal on the friendly NET-B channel, 16.0 km outside NET-B's area."
+          }
+        },
+        {
+          "id": "R2-000120",
+          "seq": 120,
+          "run_id": 2,
+          "sensor_id": "IR-02",
+          "sensor_type": "IR",
+          "sim_time_s": 20,
+          "timestamp": "2026-01-01T12:00:20+00:00",
+          "x": 55.0,
+          "y": 42.0,
+          "kind": "measurement",
+          "values": {
+            "temperature_k": 361.99
+          },
+          "injection_ids": [
+            "INJ-001"
+          ],
+          "sensor_position": {
+            "x": 59.596267,
+            "y": 35.856726
+          },
+          "provenance": "synthetic-ingestion/v1",
+          "seed": 42,
+          "geolocation_valid": true,
+          "position_uncertainty_km": 0.03,
+          "location_basis": "navigation-offset estimate; withheld from fusion when fix invalid",
+          "delivery_seq": 120,
+          "received_at_sim_time_s": 20.0,
+          "raw_values": {
+            "temperature_k": 361.99
+          },
+          "cleaning": [],
+          "reasons": [
+            {
+              "code": "IR_HEAT",
+              "field": "temperature_k",
+              "observed": 361.99,
+              "operator": ">",
+              "threshold": 335,
+              "description": "Brightness temperature exceeds the thermal threshold."
+            },
+            {
+              "code": "ML_OUTLIER",
+              "field": "decision_score",
+              "observed": -0.1077,
+              "operator": "<",
+              "threshold": -0.08,
+              "description": "Isolation Forest flags an unusual measurement versus fixed synthetic nominal training data; this is not a probability or cause attribution."
+            }
+          ],
+          "ml_score": -0.1077,
+          "model_version": "nominal-iforest-v1 / seed 42 / 512 samples",
+          "late": false,
+          "fusion_eligible": true
+        },
+        {
+          "id": "R2-000116",
+          "seq": 116,
+          "run_id": 2,
+          "sensor_id": "RF-01",
+          "sensor_type": "RF",
+          "sim_time_s": 20,
+          "timestamp": "2026-01-01T12:00:20+00:00",
+          "x": 54.394,
+          "y": 42.441,
+          "kind": "measurement",
+          "values": {
+            "power_dbm": -35.88,
+            "frequency_mhz": 1334.98,
+            "snr_db": 5.66
+          },
+          "injection_ids": [
+            "INJ-001"
+          ],
+          "sensor_position": {
+            "x": 25,
+            "y": 53
+          },
+          "provenance": "synthetic-ingestion/v1",
+          "seed": 42,
+          "bearing_deg": 70.24,
+          "bearing_sigma_deg": 1.5,
+          "location_basis": "receiver position; emitter direction only",
+          "delivery_seq": 116,
+          "received_at_sim_time_s": 20.0,
+          "raw_values": {
+            "power_dbm": -35.88,
+            "frequency_mhz": 1334.98,
+            "snr_db": 5.66
+          },
+          "cleaning": [],
+          "reasons": [
+            {
+              "code": "RF_POWER",
+              "field": "power_dbm",
+              "observed": -35.88,
+              "operator": ">",
+              "threshold": -48,
+              "description": "Received RF power exceeds the nominal operating envelope."
+            },
+            {
+              "code": "RF_FREQUENCY",
+              "field": "frequency_mhz",
+              "observed": 1334.98,
+              "operator": "outside",
+              "threshold": [
+                1130,
+                1270
+              ],
+              "description": "Observed frequency is outside the nominal reference envelope."
+            },
+            {
+              "code": "RF_LOW_SNR",
+              "field": "snr_db",
+              "observed": 5.66,
+              "operator": "<",
+              "threshold": 9,
+              "description": "Low signal-to-noise ratio is consistent with degraded RF reception; cause is not established."
+            },
+            {
+              "code": "ML_OUTLIER",
+              "field": "decision_score",
+              "observed": -0.1444,
+              "operator": "<",
+              "threshold": -0.08,
+              "description": "Isolation Forest flags an unusual measurement versus fixed synthetic nominal training data; this is not a probability or cause attribution."
+            },
+            {
+              "code": "PLAN_CONFLICT",
+              "field": "frequency_mhz",
+              "observed": 1334.98,
+              "operator": "on",
+              "threshold": "NET-B 1335",
+              "description": "Unknown signal on the friendly NET-B channel, 14.4 km outside NET-B's area."
+            }
+          ],
+          "ml_score": -0.1444,
+          "model_version": "nominal-iforest-v1 / seed 42 / 512 samples",
+          "late": false,
+          "fusion_eligible": true,
+          "location": {
+            "observer": {
+              "x": 25.0,
+              "y": 53.0
+            },
+            "bearing_deg": 70.24,
+            "bearing_sigma_deg": 1.5,
+            "range_km": 55,
+            "basis": "cross-fix",
+            "uncertainty_km": 1.77,
+            "ellipse": {
+              "major_km": 1.77,
+              "minor_km": 1.43,
+              "orientation_deg": 29.8
+            },
+            "crossing_deg": 78.5,
+            "power_residual_db": 1.0,
+            "partner": {
+              "sensor_id": "RF-03",
+              "reading_id": "R2-000112",
+              "bearing_deg": 148.79,
+              "observer": {
+                "x": 45.398515,
+                "y": 27.59406
+              }
+            }
+          },
+          "plan": {
+            "net_id": "NET-B",
+            "net_name": "Coastal surveillance datalink",
+            "assigned_mhz": 1335,
+            "plan_version": 3,
+            "status": "conflict",
+            "outside_km": 14.4,
+            "detail": "Unknown signal on the friendly NET-B channel, 14.4 km outside NET-B's area."
+          }
+        }
+      ]
+    },
+    {
+      "id": "INC-002",
+      "x": 55.772,
+      "y": 46.869,
+      "first_seen_s": 34,
+      "last_seen_s": 45,
+      "status": "resolved",
+      "category": "signature",
+      "fusion_eligible": true,
+      "sensor_ids": [
+        "RF-01",
+        "RF-03"
+      ],
+      "rule_codes": [
+        "ML_OUTLIER",
+        "RF_LOW_SNR",
+        "RF_POWER"
+      ],
+      "observation_count": 24,
+      "location": {
+        "basis": "cross-fix",
+        "uncertainty_km": 0.43
+      },
+      "severity": "medium",
+      "title": "RF signature anomaly",
+      "confidence": {
+        "score": 0.99,
+        "basis": [
+          "Heard by two RF receivers",
+          "RF fix \u00b10.43 km",
+          "Rules and ML agree",
+          "24 observations"
+        ],
+        "method": "confidence-logit-v1"
+      },
+      "rf_fix": {
+        "x": 55.772,
+        "y": 46.869,
+        "cuts": 23,
+        "uncertainty_km": 0.43,
+        "ellipse": {
+          "major_km": 0.43,
+          "minor_km": 0.32,
+          "orientation_deg": 8.8
+        },
+        "receivers": [
+          "RF-01",
+          "RF-03"
+        ]
+      },
+      "imagery": {
+        "archive": {
+          "captured_s": -353788.0,
+          "captured_utc": "2025-12-28 09:43Z",
+          "age_days": 4.1,
+          "source": "Commercial EO archive (simulated)",
+          "gsd_m": 0.5,
+          "cloud_cover_pct": 17,
+          "center": {
+            "x": 55.772,
+            "y": 46.869
+          }
+        },
+        "available_at_s": 39.0,
+        "tasking": null
+      },
+      "correlation": null,
+      "sample_evidence": [
+        {
+          "id": "R2-000289",
+          "seq": 289,
+          "run_id": 2,
+          "sensor_id": "RF-01",
+          "sensor_type": "RF",
+          "sim_time_s": 45,
+          "timestamp": "2026-01-01T12:00:45+00:00",
+          "x": 56.343,
+          "y": 46.606,
+          "kind": "measurement",
+          "values": {
+            "power_dbm": -42.15,
+            "frequency_mhz": 1250.95,
+            "snr_db": 1.18
+          },
+          "injection_ids": [
+            "INJ-002"
+          ],
+          "sensor_position": {
+            "x": 25,
+            "y": 53
+          },
+          "provenance": "synthetic-ingestion/v1",
+          "seed": 42,
+          "bearing_deg": 78.47,
+          "bearing_sigma_deg": 1.5,
+          "location_basis": "receiver position; emitter direction only",
+          "delivery_seq": 289,
+          "received_at_sim_time_s": 45.0,
+          "raw_values": {
+            "power_dbm": -42.15,
+            "frequency_mhz": 1250.95,
+            "snr_db": 1.18
+          },
+          "cleaning": [],
+          "reasons": [
+            {
+              "code": "RF_POWER",
+              "field": "power_dbm",
+              "observed": -42.15,
+              "operator": ">",
+              "threshold": -48,
+              "description": "Received RF power exceeds the nominal operating envelope."
+            },
+            {
+              "code": "RF_LOW_SNR",
+              "field": "snr_db",
+              "observed": 1.18,
+              "operator": "<",
+              "threshold": 9,
+              "description": "Low signal-to-noise ratio is consistent with degraded RF reception; cause is not established."
+            },
+            {
+              "code": "ML_OUTLIER",
+              "field": "decision_score",
+              "observed": -0.1444,
+              "operator": "<",
+              "threshold": -0.08,
+              "description": "Isolation Forest flags an unusual measurement versus fixed synthetic nominal training data; this is not a probability or cause attribution."
+            }
+          ],
+          "ml_score": -0.1444,
+          "model_version": "nominal-iforest-v1 / seed 42 / 512 samples",
+          "late": false,
+          "fusion_eligible": true,
+          "location": {
+            "observer": {
+              "x": 25.0,
+              "y": 53.0
+            },
+            "bearing_deg": 78.47,
+            "bearing_sigma_deg": 1.5,
+            "range_km": 55,
+            "basis": "cross-fix",
+            "uncertainty_km": 2.22,
+            "ellipse": {
+              "major_km": 2.22,
+              "minor_km": 1.55,
+              "orientation_deg": 11.6
+            },
+            "crossing_deg": 72.0,
+            "power_residual_db": 0.6,
+            "partner": {
+              "sensor_id": "RF-03",
+              "reading_id": "R2-000284",
+              "bearing_deg": 150.46,
+              "observer": {
+                "x": 45.263773,
+                "y": 27.055092
+              }
+            }
+          },
+          "plan": {
+            "status": "unplanned",
+            "plan_version": 3
+          }
+        },
+        {
+          "id": "R2-000292",
+          "seq": 292,
+          "run_id": 2,
+          "sensor_id": "RF-03",
+          "sensor_type": "RF",
+          "sim_time_s": 45,
+          "timestamp": "2026-01-01T12:00:45+00:00",
+          "x": 54.826,
+          "y": 46.41,
+          "kind": "measurement",
+          "values": {
+            "power_dbm": -38.29,
+            "frequency_mhz": 1250.35,
+            "snr_db": 1.37
+          },
+          "injection_ids": [
+            "INJ-002"
+          ],
+          "sensor_position": {
+            "x": 45.258383,
+            "y": 27.033533
+          },
+          "provenance": "synthetic-ingestion/v1",
+          "seed": 42,
+          "bearing_deg": 153.72,
+          "bearing_sigma_deg": 2.5,
+          "location_basis": "receiver position; emitter direction only",
+          "delivery_seq": 292,
+          "received_at_sim_time_s": 45.0,
+          "raw_values": {
+            "power_dbm": -38.29,
+            "frequency_mhz": 1250.35,
+            "snr_db": 1.37
+          },
+          "cleaning": [],
+          "reasons": [
+            {
+              "code": "RF_POWER",
+              "field": "power_dbm",
+              "observed": -38.29,
+              "operator": ">",
+              "threshold": -48,
+              "description": "Received RF power exceeds the nominal operating envelope."
+            },
+            {
+              "code": "RF_LOW_SNR",
+              "field": "snr_db",
+              "observed": 1.37,
+              "operator": "<",
+              "threshold": 9,
+              "description": "Low signal-to-noise ratio is consistent with degraded RF reception; cause is not established."
+            },
+            {
+              "code": "ML_OUTLIER",
+              "field": "decision_score",
+              "observed": -0.1444,
+              "operator": "<",
+              "threshold": -0.08,
+              "description": "Isolation Forest flags an unusual measurement versus fixed synthetic nominal training data; this is not a probability or cause attribution."
+            }
+          ],
+          "ml_score": -0.1444,
+          "model_version": "nominal-iforest-v1 / seed 42 / 512 samples",
+          "late": false,
+          "fusion_eligible": true,
+          "location": {
+            "observer": {
+              "x": 45.258383,
+              "y": 27.033533
+            },
+            "bearing_deg": 153.72,
+            "bearing_sigma_deg": 2.5,
+            "range_km": 25,
+            "basis": "cross-fix",
+            "uncertainty_km": 2.04,
+            "ellipse": {
+              "major_km": 2.04,
+              "minor_km": 1.52,
+              "orientation_deg": 8.8
+            },
+            "crossing_deg": 76.2,
+            "power_residual_db": 0.1,
+            "partner": {
+              "sensor_id": "RF-01",
+              "reading_id": "R2-000281",
+              "bearing_deg": 77.54,
+              "observer": {
+                "x": 25.0,
+                "y": 53.0
+              }
+            }
+          },
+          "plan": {
+            "status": "unplanned",
+            "plan_version": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "INC-003",
+      "x": 53.548469,
+      "y": 37.821774,
+      "first_seen_s": 52,
+      "last_seen_s": 61,
+      "status": "resolved",
+      "category": "health",
+      "fusion_eligible": true,
+      "sensor_ids": [
+        "IR-02"
+      ],
+      "rule_codes": [
+        "SENSOR_OUTAGE"
+      ],
+      "observation_count": 10,
+      "location": {
+        "basis": "reported"
+      },
+      "severity": "high",
+      "title": "IR-02 unavailable",
+      "confidence": {
+        "score": 0.99,
+        "basis": [
+          "Sensor reported its own outage"
+        ],
+        "method": "sensor self-report"
+      },
+      "correlation": null,
+      "sample_evidence": [
+        {
+          "id": "R2-000380",
+          "seq": 380,
+          "run_id": 2,
+          "sensor_id": "IR-02",
+          "sensor_type": "IR",
+          "sim_time_s": 61,
+          "timestamp": "2026-01-01T12:01:01+00:00",
+          "x": 51.820484,
+          "y": 37.088289,
+          "kind": "health",
+          "values": {
+            "available": false,
+            "navigation": {
+              "cn0_dbhz": 43.79,
+              "fix_age_s": 0.0,
+              "position_uncertainty_km": 0.03,
+              "fix_valid": true,
+              "reacquiring": false,
+              "last_fix_s": 61,
+              "reported_position": {
+                "x": 51.820484,
+                "y": 37.088289
+              }
+            }
+          },
+          "injection_ids": [
+            "INJ-003"
+          ],
+          "sensor_position": {
+            "x": 51.820484,
+            "y": 37.088289
+          },
+          "provenance": "synthetic-ingestion/v1",
+          "seed": 42,
+          "delivery_seq": 380,
+          "received_at_sim_time_s": 61.0,
+          "raw_values": {
+            "available": false,
+            "navigation": {
+              "cn0_dbhz": 43.79,
+              "fix_valid": true,
+              "fix_age_s": 0,
+              "position_uncertainty_km": 0.03,
+              "reported_position": {
+                "x": 51.820484,
+                "y": 37.088289
+              },
+              "last_fix_s": 61,
+              "reacquiring": false
+            }
+          },
+          "cleaning": [],
+          "reasons": [
+            {
+              "code": "SENSOR_OUTAGE",
+              "field": "available",
+              "observed": false,
+              "operator": "==",
+              "threshold": false,
+              "description": "Simulator reports sensor unavailable; no measurements emitted."
+            }
+          ],
+          "ml_score": null,
+          "model_version": "nominal-iforest-v1 / seed 42 / 512 samples",
+          "late": false,
+          "fusion_eligible": true
+        }
+      ]
+    }
+  ],
+  "result": "PASS / all three incidents detected and recovered"
+}

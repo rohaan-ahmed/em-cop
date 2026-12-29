@@ -1,0 +1,58 @@
+{
+  "version": "confidence-logit-v1",
+  "features": [
+    "rf_ir_agree",
+    "rf_receivers",
+    "located",
+    "frequency_anomaly",
+    "power_or_heat",
+    "low_snr",
+    "ml_flag",
+    "log_observations"
+  ],
+  "coefficients": {
+    "rf_ir_agree": -1.6936,
+    "rf_receivers": 0.2131,
+    "located": -0.3891,
+    "frequency_anomaly": 8.1834,
+    "power_or_heat": 2.0086,
+    "low_snr": 4.9965,
+    "ml_flag": 3.169,
+    "log_observations": -0.4501
+  },
+  "intercept": -4.1058,
+  "training": {
+    "seeds": "1000-1059",
+    "incident_samples": 3017,
+    "real": 2027,
+    "false": 990,
+    "brier_score": 0.0414,
+    "reliability": [
+      {
+        "bin": "0.0-0.2",
+        "samples": 793,
+        "mean_score": 0.067,
+        "observed_real_rate": 0.02
+      },
+      {
+        "bin": "0.2-0.4",
+        "samples": 166,
+        "mean_score": 0.347,
+        "observed_real_rate": 0.404
+      },
+      {
+        "bin": "0.4-0.6",
+        "samples": 218,
+        "mean_score": 0.471,
+        "observed_real_rate": 0.537
+      },
+      {
+        "bin": "0.8-1.0",
+        "samples": 1840,
+        "mean_score": 0.986,
+        "observed_real_rate": 0.993
+      }
+    ]
+  },
+  "meaning": "Share of incidents with this evidence that were real in simulated training runs. Recalibrate on real data."
+}

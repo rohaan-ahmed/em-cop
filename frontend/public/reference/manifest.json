@@ -1,0 +1,27 @@
+{
+  "purpose": "Allowlisted implementation snapshot for independent inspection",
+  "hash_format": "SHA-256, LF-normalized UTF-8",
+  "files": {
+    "backend/config.py": "78db5813e1c543315d3e4d639bfc67633d9e5900b78cb60cfdd87612b5dfbd9c",
+    "backend/common.py": "3960fcab5660d10b2ff28f3b3d2feeb8fea0057742d16f672659afa3f9b8b6ba",
+    "backend/simulation.py": "508ab8379a79a12687a3f9ea7e1c0eb20e72c077adfd002dd63c6af1871ddfa1",
+    "backend/ingestion.py": "c9b166b879a77c690b6c0ed550e93a25908dfcd6e39b907553b3be9cd2672cd4",
+    "backend/analytics.py": "e1cfb4f8236d3bcae448c01215f9b9e571162da5e2ba14cd5f5d079a314a3f38",
+    "backend/engine.py": "dff1961bb9cc499907acf1bbd3228079ddf84168292a38b6267760611ba9c199",
+    "scripts/evaluate.py": "b6cd74fd1cd5750a2e76f59fdeabe7692832ec1140de4faf447bbe2f50641fb4",
+    "scripts/replay.py": "6578de054dc206b3543f0e939d895b6c9e1f70ba811d5c674e6b7d29afc4107c",
+    "tests/test_pipeline.py": "5a0d3a01d6dc64b654f61364cc31aff182c1f29282e1b7907f84d371a1efc72f",
+    "tests/test_quality_and_motion.py": "d75cacc78ff6558064a01fa00d814d5b5a92f1fd4b54e6e93d04ec0675e2f833",
+    "tests/test_offsets.py": "e78afca34844428992bc06be977671d03b8740943bb87e305c1298de4866c71a",
+    "backend/navigation.py": "30f015d326f3e310d21b795d9261851b127046ffb4f8644aeae748487d9be363",
+    "scripts/navigation_evaluation.py": "a13dc983a159010e718837572b3cb4fa3e241d807485b46397c7f493cb58ab32",
+    "tests/test_navigation.py": "d9eb1ac2d918afc8b3cf73e5c3d9ea654aff559e9a25f14b1c83213348757c2a",
+    "scripts/render_evaluation.py": "9d17f84930a4f75757908cddc54fad1ef7f6a5b27ca54dacaffdd492dcc74c55",
+    "docs/evaluation-template.html": "f1292a344ead4920ad8aa85d5965bedb7b9a509de6fc28a7fb2ebfe7a4f68522",
+    "backend/geolocation.py": "c99a1c0bb07adf1e458449d4a3d85b82eeab67afb3c381c3384a83af8cd25293",
+    "backend/spectrum_plan.py": "f9542f8b82586f6d7629c860aaadcb64dbcfbf9293ce7e82557fb4d80a35805f",
+    "tests/test_geolocation_and_plan.py": "e4dee2b13d301050ab19752506610708a76a0462d35e61069b0a51143ab22abb",
+    "scripts/calibrate_confidence.py": "12d48a3abad6bf2c2132d512dd6224b1ef3628fdfcf5338dc721e4cb1a2163bd",
+    "backend/confidence_model.json": "ceeac94d483a593d8a2c949134dd9f41302bacfa632d93fe512aa60b4dddd3a1"
+  }
+}

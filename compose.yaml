@@ -1,0 +1,45 @@
+name: em-cop
+services:
+  ingestion:
+    image: emcop-backend:1.0
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    command: ["uvicorn", "backend.ingestion:app", "--host", "0.0.0.0", "--port", "8000"]
+    restart: unless-stopped
+    networks: [offline]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  analytics:
+    image: emcop-backend:1.0
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    command: ["uvicorn", "backend.analytics:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      INGESTION_URL: http://ingestion:8000
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+    depends_on:
+      ingestion: {condition: service_healthy}
+    restart: unless-stopped
+    networks: [offline]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  frontend:
+    image: emcop-frontend:1.0
+    build: ./frontend
+    ports: ["127.0.0.1:8080:80"]
+    depends_on:
+      analytics: {condition: service_healthy}
+    restart: unless-stopped
+    networks: [offline]
+networks:
+  offline:
+    internal: true

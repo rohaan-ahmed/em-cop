@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Technical brief · Littoral Watch</title><link rel="stylesheet" href="/technical.css"><link rel="stylesheet" href="/brief.css"></head>
+<body>
+<header class="doc-top"><a href="/">◎ LITTORAL WATCH</a><nav><a href="/">Dashboard</a><a href="/evaluation.html">Detection test results</a><a href="#appendix">Technical details</a></nav></header>
+<main class="document brief">
+  <div class="doc-kicker">TECHNICAL BRIEF</div>
+  <h1>Multi-sensor integration<br>and decision support</h1>
+  <section id="overview" class="overview">
+    <h2>Overview</h2>
+    <p>Littoral Watch connects two passive RF receivers and an airborne IR sensor in one live operating picture. Separate services check incoming data, locate emitters, detect unusual readings and group related evidence into incidents. The operator sees why each alert fired, how strong the evidence is and what action is recommended. All sensor inputs are simulated.</p>
+    <div class="overview-facts"><div><b>Connect & integrate</b><span>Three sensors, one data contract</span></div><div><b>Reason with evidence</b><span>Geolocation, rules, ML and measured tradeoffs</span></div><div><b>Operator control</b><span>System recommends, operator decides, log records</span></div></div>
+  </section>
+  <nav class="doc-nav" aria-label="Brief sections"><a href="#data-pipeline">Data pipeline & integration</a><a href="#applied-ml">Applied ML</a><a href="#visualization">Visualization & decision interfaces</a><a href="#deployment">Systems integration & deployment</a></nav>
+
+  <section id="data-pipeline">
+    <div class="section-number">01 / CONNECT & INTEGRATE</div><h2>Data pipeline &amp; integration</h2>
+    <h3 id="ingestion">Ingestion and metadata</h3>
+    <p>FastAPI ingestion and analytics services share a common data contract: sensor identity, location, units, observation time, arrival time and source history. Each observation has an ID to detect duplicates; a separate delivery counter lets analytics resume after an interruption. A new sensor connector would translate its source format into this contract without changing the detector or dashboard.</p>
+    <div class="pipeline-strip" aria-label="Implemented data flow"><span>RF + IR</span><i>→</i><span>Ingestion</span><i>→</i><span>Quality checks</span><i>→</i><span>Geolocation</span><i>→</i><span>Rules + ML</span><i>→</i><span>Correlation</span><i>→</i><span>Plan check</span><i>→</i><span>Operator</span></div>
+    <h3 id="geolocation">Passive geolocation</h3>
+    <p>RF-01 (fixed site) and RF-03 (mobile vehicle on the border road at 80 km/h, 25 km range) are passive receivers. Each reports a bearing, not a position. Analytics crosses bearings from both receivers on the same frequency to get a fix with an error ellipse, and rejects ghost fixes where received power does not fit the geometry. One receiver gives a line of bearing. Two give a fix with an error ellipse. An IR detection inside that ellipse confirms the position. The simulator uses the true emitter position to generate noisy bearings. That position never reaches analytics.</p>
+    <h3 id="cleaning">Quality checks and synchronization</h3>
+    <p>The pipeline rejects invalid measurements and duplicate IDs, keeps raw values for review, and records numeric conversions. A reading more than @@FRESHNESS@@s late stays in history but cannot replace current data or create a live incident. Missing measurements trigger a freshness warning. Data quality tests deliberately duplicate, corrupt, delay or drop measurements so the handling and recovery are visible.</p>
+    <p class="brief-evidence">Code: <a href="/reference/backend/common.py.txt">schema</a> · <a href="/reference/backend/simulation.py.txt">ingestion model</a> · <a href="/reference/backend/engine.py.txt">cleaning and synchronization</a> · <a href="/reference/backend/geolocation.py.txt">geolocation</a></p>
+  </section>
+
+  <section id="applied-ml">
+    <div class="section-number">02 / REASON & EVALUATE</div><h2>Applied ML</h2>
+    <h3 id="ml">Anomaly detection</h3>
+    <p>Threshold rules catch clear breaches; scikit-learn Isolation Forest models flag readings that differ from normal training examples. RF uses power, frequency and SNR; IR uses temperature. Aircraft navigation uses GNSS signal quality, fix age and position uncertainty. Each model has 64 trees and trains on 512 normal simulated samples. Either a rule or an ML score below @@ML_THRESHOLD@@ can flag a reading. Scores are not probabilities.</p>
+    <details class="rule-details" id="rules"><summary>Detection thresholds · @@THRESHOLD_VERSION@@</summary><div class="table-wrap"><table><thead><tr><th>Rule</th><th>Trigger</th><th>Purpose</th></tr></thead><tbody>@@RULE_ROWS@@<tr><th>SENSOR_OUTAGE</th><td>available == false</td><td>Explicit sensor unavailability</td></tr></tbody></table></div><p>These are demonstration limits, not field-calibrated criteria.</p></details>
+    <h3 id="correlation">Time-space correlation</h3>
+    <p>RF and IR observations can form one incident when an actual pair is within @@SPACE@@ km and @@TIME@@s. RF position comes from the cross-fix, or from the line of bearing when only one receiver hears the signal. Matching uses readings, not the known injection ID. An invalid GNSS fix or position uncertainty above 0.5 km blocks precise association while thermal detection continues. Navigation incidents stay separate. Incidents resolve after more than @@QUIET@@ quiet seconds; valid later evidence can reopen them within the association window. A matched pair shows proximity in time and space, not a proven common cause.</p>
+    <h3 id="confidence">Confidence</h3>
+    <p>Each incident gets a confidence score from 0 to 1. A logistic model maps the incident's evidence (sensor types in agreement, position quality, which rules and ML fired, persistence) to the share of similar incidents that were real in simulated training runs. Those runs mix real threat activity with nuisance alerts: commercial emitters, benign hot spots and warming. The score is shown in Current Status with its reasons. It is calibrated on simulated history and would be recalibrated on real data.</p>
+    <h3 id="validation">Evaluation and independent review</h3>
+    <p>Tests compare rules, ML and both together on @@SAMPLE_COUNT@@ readings generated with different noise from the training data. Adding ML catches <b>@@EXTRA_TP@@ more abnormal readings</b> and adds <b>@@EXTRA_FP@@ false alarms</b>. That tradeoff determines whether a model change is useful. Downloadable readings, fixed settings and source checksums let an independent reviewer repeat the results. Real sensor recordings and an agreed false-alarm limit are the next validation steps.</p>
+    <p class="brief-evidence"><a href="/evaluation.html">Detection test results →</a> · <a href="/evaluation.html#navigation">GNSS results →</a> · <a href="/reference/scripts/evaluate.py.txt">Scoring code</a> · <a href="/reference/backend/engine.py.txt">Detection and correlation code</a></p>
+  </section>
+
+  <section id="visualization">
+    <div class="section-number">03 / OPERATOR INTERFACE</div><h2>Visualization &amp; decision interfaces</h2>
+    <p>The React dashboard separates current operating status from historical investigation. Every incident exposes measured values, thresholds and source history. An old incident cannot change the current status light. When aircraft GNSS loses its fix, the map holds the last reported position and shows growing uncertainty while IR collection continues. Scenario controls let operators vary signal timing and location before applying a change. Layout and alert prominence reflect human factors.</p>
+    <h3 id="frequency-plan">Frequency plan and deconfliction</h3>
+    <p>Friendly assignments are data: net, channel, bandwidth and area. One rule: an unknown signal on a friendly channel, outside that net's area, is a conflict. It raises an incident and a recommended retune to a clear spare. A friendly net on its own channel, in its own area, raises no alert. The operator approves or rejects. The decision and the new plan version go to the decision log.</p>
+    <h3 id="imagery">Imagery</h3>
+    <p>Five seconds after an incident is located, the latest archive image of the spot appears on the map with its capture date, a few days old. The operator can task a new collection for the next satellite pass. The demo uses openly licensed stock aerial images, rotated between incidents. The system recommends. The operator decides. Every decision is logged.</p>
+    <p class="brief-evidence">Code: <a href="/reference/backend/spectrum_plan.py.txt">frequency plan</a> · <a href="/reference/scripts/calibrate_confidence.py.txt">confidence calibration</a> · <a href="/reference/tests/test_geolocation_and_plan.py.txt">tests</a></p>
+  </section>
+
+  <section id="deployment">
+    <div class="section-number">04 / MODULAR DELIVERY</div><h2>Systems integration &amp; deployment</h2>
+    <p>Docker Compose defines the local services. <b>Production deployment is TBD.</b> The next step is durable messaging, shared incident storage and writes that safely tolerate retries; the current in-memory state cannot support independent workers. Managed containers would then let ingestion and analytics scale separately, with queue delay and API response time guiding capacity.</p>
+    <h3 class="architecture-title">Proposed Microservices Architectures on Cloud</h3>
+    <p class="architecture-caption">Three deployment options with the same service boundaries. Choose a provider to match the client's environment and operating requirements.</p>
+    <div class="cloud-pair">
+      <figure class="cloud-diagram azure" aria-label="Proposed Azure Container Apps architecture">
+        <figcaption><span class="cloud-mark">AZ</span><div><b>Azure</b><small>Container Apps</small></div><span class="proposed-tag">PROPOSED</span></figcaption>
+        <div class="cloud-auth">Microsoft Entra ID <small>Operator sign-in / application roles</small></div>
+        <div class="cloud-arrow">↓ <span>HTTPS ingress</span></div>
+        <div class="network-boundary"><span class="network-label">VNet</span>
+          <div class="subnet"><span>Private application subnet</span><div class="compute-box"><b>Azure Container Apps</b><div class="container-chips"><span>UI / API</span><span>Ingestion</span><span>Analytics</span></div></div></div>
+          <div class="cloud-arrow">↕ <span>Private database access</span></div><div class="database-box">Azure Database for PostgreSQL<small>Incident state, metadata, audit history</small><small>Managed SSD block storage</small></div>
+        </div>
+        <div class="cloud-arrow">↕ <span>Private endpoints / controlled egress</span></div>
+        <div class="cloud-data"><div><b>Service Bus</b><small>Buffered observations</small></div><div><b>Blob Storage</b><small>Raw data / model artifacts</small></div></div>
+        <div class="cloud-controls"><b>Managed identities · Azure RBAC</b><span>ACR · Key Vault · Azure Monitor</span></div>
+      </figure>
+      <figure class="cloud-diagram aws" aria-label="Proposed Amazon ECS on Fargate architecture">
+        <figcaption><span class="cloud-mark">AWS</span><div><b>AWS</b><small>ECS on Fargate</small></div><span class="proposed-tag">PROPOSED</span></figcaption>
+        <div class="cloud-auth">Enterprise OIDC / Cognito <small>Operator sign-in / application roles</small></div>
+        <div class="cloud-arrow">↓ <span>HTTPS application load balancer</span></div>
+        <div class="network-boundary"><span class="network-label">VPC</span>
+          <div class="subnet"><span>Private application subnets</span><div class="compute-box"><b>Amazon ECS on Fargate</b><div class="container-chips"><span>UI / API</span><span>Ingestion</span><span>Analytics</span></div></div></div>
+          <div class="cloud-arrow">↕ <span>Private database subnets</span></div><div class="database-box">RDS for PostgreSQL<small>Incident state, metadata, audit history</small><small>EBS block storage managed by RDS</small></div>
+        </div>
+        <div class="cloud-arrow">↕ <span>VPC endpoints / controlled egress</span></div>
+        <div class="cloud-data"><div><b>SQS</b><small>Buffered observations</small></div><div><b>S3</b><small>Raw data / model artifacts</small></div></div>
+        <div class="cloud-controls"><b>IAM task roles · execution role</b><span>ECR · Secrets Manager · CloudWatch</span></div>
+      </figure>
+      <figure class="cloud-diagram gcp" aria-label="Proposed Google Cloud Run architecture">
+        <figcaption><span class="cloud-mark">GCP</span><div><b>Google Cloud</b><small>Cloud Run</small></div><span class="proposed-tag">PROPOSED</span></figcaption>
+        <div class="cloud-auth">Identity-Aware Proxy <small>Operator sign-in / application access</small></div>
+        <div class="cloud-arrow">↓ <span>HTTPS load balancer</span></div>
+        <div class="gcp-platform"><div class="compute-box"><b>Cloud Run services</b><div class="container-chips"><span>UI / API</span><span>Ingestion</span><span>Analytics</span></div></div>
+          <div class="cloud-arrow">↕ <span>Direct VPC egress</span></div>
+          <div class="network-boundary"><span class="network-label">VPC · private data access</span><div class="database-box">Cloud SQL for PostgreSQL<small>Incident state, metadata, audit history</small><small>Managed SSD block storage · private IP</small></div></div>
+        </div>
+        <div class="cloud-arrow">↕ <span>Google APIs / controlled egress</span></div>
+        <div class="cloud-data"><div><b>Pub/Sub</b><small>Buffered observations</small></div><div><b>Cloud Storage</b><small>Raw data / model artifacts</small></div></div>
+        <div class="cloud-controls"><b>Service accounts · IAM</b><span>Artifact Registry · Secret Manager<br>Cloud Logging / Monitoring</span></div>
+      </figure>
+    </div>
+    <p class="cloud-operating-note">For continuous ingestion and analytics on Cloud Run, use instance-based billing and minimum instances so CPU remains available between requests. This has a baseline running cost, so reserve it for continuous workers. Services must still tolerate restarts. Private database access uses Direct VPC egress; Cloud Run is managed outside the VPC.</p>
+    <div class="environment-path" aria-label="Deployment promotion"><span>Dev</span><i>→</i><span>Test</span><i>→</i><span>Stage</span><i>→</i><span>Prod</span></div>
+    <p>Promote the same tested container image through Dev, Test, Stage and Prod, with separate data, secrets and permissions. Secure APIs would enforce application roles; workload identities would restrict each service's access. CI/CD would use federated service principals or deployment identities instead of stored cloud keys. Production release would require scenario tests, independent model and security reviews, and a tested rollback. Backups and replay would need a demonstrated recovery target.</p>
+    <details class="platform-references"><summary>Platform references</summary><p><a href="https://learn.microsoft.com/en-us/azure/container-apps/managed-identity">Container Apps identity</a> · <a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/task-iam-roles.html">ECS task roles</a> · <a href="https://docs.cloud.google.com/run/docs/configuring/billing-settings">Cloud Run background processing</a> · <a href="https://docs.cloud.google.com/run/docs/configuring/vpc-direct-vpc">Cloud Run VPC access</a> · <a href="https://docs.cloud.google.com/run/docs/securing/identity-aware-proxy-cloud-run">Cloud Run access control</a>. Diagrams show service and access boundaries, not detailed routing.</p></details>
+  </section>
+
+  <details class="technical-appendix" id="appendix"><summary>Model settings, physical assumptions and reproduction</summary>
+    <div class="doc-grid"><article class="doc-card"><h3>Sensor assumptions</h3><p>RF-01: fixed, 55 km / 80° sector, 900–1400 MHz, bearing error 1.5° (1σ). RF-03: mobile on the border road at 80 km/h, 25 km all-round, 400–2700 MHz, bearing error 2.5° (1σ). Received power uses −66 − 20 log₁₀(max(range, 5)/30) plus noise and local changes. Interference applies fixed +12 dB power / −20 dB SNR.</p><p>IR: 28 × 23 km footprint; 6 km-radius / 180s airborne orbit; ambient 296 K. No terrain occlusion or calibrated thermal localization error; navigation uncertainty is modeled separately.</p></article><article class="doc-card"><h3>Model and runtime limits</h3><p>Training seed 42; RF means [−66,1200,23], standard deviations [7,2,2.5]; IR mean 296, standard deviation 3. Contamination 0.02; no online learning. The current implementation has bounded in-memory state and trusted local APIs. Cloud security, durable storage and production operations remain proposed.</p></article></div>
+    <p>GNSS effects use a uniform circular area, strongest active severity, C/N₀ = 43 − 35 × severity plus seeded noise. A value below 28 dB-Hz loses the fix; recovery requires three good samples. Reported uncertainty grows 0.25 km/s from a 0.03 km baseline. This is a receiver-effects model, not calibrated propagation or proof of adversarial intent. Navigation training uses seed 43; RF/IR use seed 42. <a href="/reference/backend/navigation.py.txt">Receiver model</a>.</p>
+    <h3>Accepted physical ranges</h3><div class="table-wrap"><table><thead><tr><th>Field</th><th>Range</th><th>Unit</th></tr></thead><tbody>@@CLEANING_ROWS@@</tbody></table></div>
+    <pre>python -m pytest -q
+npm --prefix frontend test
+python -m scripts.replay --output docs/demo-report.json
+python -m scripts.evaluate
+python -m scripts.build_docs</pre>
+    <p><a href="/reference/manifest.json">Source checksums</a> · <a href="/reference/tests/test_quality_and_motion.py.txt">Stream and recovery tests</a> · <a href="/reference/tests/test_offsets.py.txt">Offset and association tests</a></p>
+  </details>
+  <footer class="doc-footer">LITTORAL WATCH / Technical brief <a href="/">Return to dashboard →</a></footer>
+</main></body></html>
